@@ -239,6 +239,27 @@ var _ = Describe("Task Handler", func() {
 			})
 		})
 
+		Context("when usecase returns title too long error", func() {
+			It("should return 400 with error message", func() {
+				requestBody := map[string]string{"title": "Test Task"}
+				jsonBody, _ := json.Marshal(requestBody)
+
+				mockInteractor.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrTitleTooLong)
+
+				router.POST("/tasks", taskHandler.AddTask)
+				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
+				req.Header.Set("Content-Type", "application/json")
+				router.ServeHTTP(recorder, req)
+
+				Expect(recorder.Code).To(Equal(http.StatusBadRequest))
+
+				var response map[string]string
+				err := json.Unmarshal(recorder.Body.Bytes(), &response)
+				Expect(err).To(BeNil())
+				Expect(response["error"]).To(Equal("invalid title"))
+			})
+		})
+
 		Context("when usecase returns internal error", func() {
 			It("should return 500 with error message", func() {
 				requestBody := map[string]string{"title": "Test Task"}

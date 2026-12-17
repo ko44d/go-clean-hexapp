@@ -45,7 +45,7 @@ func (h *TaskHandler) AddTask(c *gin.Context) {
 		return
 	}
 	if err := h.usecase.AddTask(c.Request.Context(), req.Title); err != nil {
-		if errors.Is(err, task.ErrInvalidTitle) || errors.Is(err, task.ErrTitleBlank) {
+		if errors.Is(err, task.ErrInvalidTitle) || errors.Is(err, task.ErrTitleBlank) || errors.Is(err, task.ErrTitleTooLong) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid title"})
 			return
 		}

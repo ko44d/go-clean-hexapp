@@ -6,4 +6,5 @@ var (
 	ErrTaskNotFound = domain.ErrTaskNotFound
 	ErrInvalidTitle = domain.ErrInvalidTitle
 	ErrTitleBlank   = domain.ErrTitleBlank
+	ErrTitleTooLong = domain.ErrTitleTooLong
 )

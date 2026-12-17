@@ -3,6 +3,7 @@ package task_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,6 +131,14 @@ var _ = Describe("Task Interactor", func() {
 				err := interactor.AddTask(ctx, "   ")
 
 				Expect(err).To(Equal(domain.ErrTitleBlank))
+			})
+		})
+
+		Context("when title exceeds 200 characters", func() {
+			It("should return title too long error", func() {
+				err := interactor.AddTask(ctx, strings.Repeat("a", 201))
+
+				Expect(err).To(MatchError(domain.ErrTitleTooLong))
 			})
 		})
 
