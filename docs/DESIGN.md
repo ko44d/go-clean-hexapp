@@ -42,7 +42,7 @@ internal/infrastructure/db/     ← pgx connection pool
 
 ## Testing
 
-Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.org/mock/mockgen`.
+Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.org/mock/mockgen`, pinned as a `tool` in `go.mod` and run via `go tool mockgen`.
 
 Use `go generate ./...` to regenerate all mocks at once after interface changes.
 

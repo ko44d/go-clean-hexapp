@@ -46,14 +46,14 @@ Follow [Effective Go](https://go.dev/doc/effective_go). Key rules enforced in th
 
 - Constructors are named `New()`, not `NewFoo()` — the package name provides the context
 - Receiver names are abbreviated from the type (`t` for `*Task`); never `this` or `self`
-- Errors are sentinel values (`var ErrFoo = errors.New("...")`); never compare error strings
+- Errors are sentinel values (`var ErrFoo = errors.New("...")`); compare them with `errors.Is`, never with `==` or by error string
 - Wrap errors with `fmt.Errorf("context: %w", err)` so the failure site is always traceable
-- Interfaces belong in the consuming package, not the implementing package
-- Package names are singular and lowercase (`task`, not `tasks`)
+- Interfaces belong in the consuming package, not the implementing package. Exception: architectural ports follow `docs/DESIGN.md` (the domain owns `Repository`, the usecase owns `Interactor`)
+- Package names are singular and lowercase (`task`, not `tasks`). Exception: generated mock packages are named `mocks` (mockgen convention)
 
 ## Testing Pattern
 
-Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.org/mock/mockgen`.
+Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.org/mock/mockgen`, pinned as a `tool` in `go.mod` and run via `go tool mockgen` (no separate install needed).
 
 - Run `go generate ./...` whenever an interface changes
 - Mock locations: `internal/domain/task/mocks/` and `internal/usecase/task/mocks/`
