@@ -122,7 +122,7 @@ var _ = Describe("Task Interactor", func() {
 			It("should return validation error", func() {
 				err := interactor.AddTask(ctx, "")
 
-				Expect(err).To(Equal(domain.ErrInvalidTitle))
+				Expect(err).To(MatchError(domain.ErrInvalidTitle))
 			})
 		})
 
@@ -130,7 +130,7 @@ var _ = Describe("Task Interactor", func() {
 			It("should return blank title error", func() {
 				err := interactor.AddTask(ctx, "   ")
 
-				Expect(err).To(Equal(domain.ErrTitleBlank))
+				Expect(err).To(MatchError(domain.ErrTitleBlank))
 			})
 		})
 
@@ -189,7 +189,7 @@ var _ = Describe("Task Interactor", func() {
 
 				err := interactor.CompleteTask(ctx, taskID)
 
-				Expect(err).To(Equal(domain.ErrTaskNotFound))
+				Expect(err).To(MatchError(domain.ErrTaskNotFound))
 			})
 		})
 

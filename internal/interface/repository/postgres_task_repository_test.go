@@ -20,6 +20,44 @@ func TestPostgresTaskRepository(t *testing.T) {
 }
 
 var _ = Describe("postgresTaskRepository", func() {
+	Describe("FindByID", func() {
+		var (
+			ctx       context.Context
+			repo      *postgresTaskRepository
+			execState *stubExecState
+		)
+
+		BeforeEach(func() {
+			ctx = context.Background()
+			execState = &stubExecState{}
+			repo = &postgresTaskRepository{db: &stubQueryExecutor{execState: execState}}
+		})
+
+		Context("when no row is found", func() {
+			It("returns task not found", func() {
+				execState.scanErr = pgx.ErrNoRows
+
+				task, err := repo.FindByID(ctx, "task-1")
+
+				Expect(task).To(BeNil())
+				Expect(err).To(MatchError(domain.ErrTaskNotFound))
+			})
+		})
+
+		Context("when Scan fails", func() {
+			It("returns the wrapped scan error", func() {
+				expectedErr := errors.New("scan failed")
+				execState.scanErr = expectedErr
+
+				task, err := repo.FindByID(ctx, "task-1")
+
+				Expect(task).To(BeNil())
+				Expect(err).To(MatchError(MatchRegexp("find task by id")))
+				Expect(err).To(MatchError(expectedErr))
+			})
+		})
+	})
+
 	Describe("Update", func() {
 		var (
 			ctx       context.Context
@@ -57,7 +95,7 @@ var _ = Describe("postgresTaskRepository", func() {
 
 				err := repo.Update(ctx, testTask)
 
-				Expect(err).To(Equal(domain.ErrTaskNotFound))
+				Expect(err).To(MatchError(domain.ErrTaskNotFound))
 			})
 		})
 
@@ -78,6 +116,7 @@ var _ = Describe("postgresTaskRepository", func() {
 type stubExecState struct {
 	rowsAffected int64
 	execErr      error
+	scanErr      error
 }
 
 type stubQueryExecutor struct {
@@ -96,11 +135,16 @@ func (s *stubQueryExecutor) Query(context.Context, string, ...any) (pgx.Rows, er
 }
 
 func (s *stubQueryExecutor) QueryRow(context.Context, string, ...any) pgx.Row {
-	return stubRow{}
+	return stubRow{err: s.execState.scanErr}
 }
 
-type stubRow struct{}
+type stubRow struct {
+	err error
+}
 
-func (stubRow) Scan(...any) error {
+func (r stubRow) Scan(...any) error {
+	if r.err != nil {
+		return r.err
+	}
 	return errors.New("not implemented")
 }

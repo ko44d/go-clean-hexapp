@@ -37,12 +37,7 @@ func (i *interactor) AddTask(ctx context.Context, title string) error {
 	now := time.Now()
 	task, err := domain.New(uuid.New().String(), title, now, now)
 	if err != nil {
-		switch err {
-		case domain.ErrInvalidTitle, domain.ErrTitleBlank, domain.ErrTitleTooLong:
-			return err
-		default:
-			return fmt.Errorf("AddTask: %w", err)
-		}
+		return fmt.Errorf("AddTask: %w", err)
 	}
 	if err := i.repo.Create(ctx, task); err != nil {
 		return fmt.Errorf("AddTask: %w", err)
@@ -53,9 +48,6 @@ func (i *interactor) AddTask(ctx context.Context, title string) error {
 func (i *interactor) CompleteTask(ctx context.Context, id string) error {
 	task, err := i.repo.FindByID(ctx, id)
 	if err != nil {
-		if err == domain.ErrTaskNotFound {
-			return err
-		}
 		return fmt.Errorf("CompleteTask: %w", err)
 	}
 	task.Complete(time.Now())
