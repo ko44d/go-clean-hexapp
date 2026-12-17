@@ -56,3 +56,4 @@ Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go tool 
 - Run `go generate ./...` whenever an interface changes
 - Mocks live in a `mocks/` subpackage next to the interface they mock (current locations: `docs/DESIGN.md`)
 - Unit tests use mocks; no integration tests against a real database
+- Never call non-deterministic sources (current time, UUID generation, random numbers) directly in domain or usecase code. Inject them through small interfaces (e.g. a clock, an ID generator) and fix their values with mocks in tests, so tests assert exact values instead of "something was set"
