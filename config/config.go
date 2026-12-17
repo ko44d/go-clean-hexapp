@@ -58,18 +58,11 @@ func Load() (*Config, error) {
 	return cfg, nil
 }
 
-func (c Config) GetDSN() string {
+func (c Config) DSN() string {
 	return fmt.Sprintf(
 		"host=%s port=%d user=%s password=%s dbname=%s sslmode=%s",
 		c.DB.Host, c.DB.Port, c.DB.User, c.DB.Password, c.DB.Name, c.DB.SSLMode,
 	)
-}
-
-func lookupEnv(key string, fallback string) string {
-	if v, ok := os.LookupEnv(key); ok && v != "" {
-		return v
-	}
-	return fallback
 }
 
 func lookupRequiredEnv(key string) (string, error) {

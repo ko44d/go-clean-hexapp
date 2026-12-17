@@ -15,7 +15,7 @@ type Container struct {
 }
 
 func New(cfg *config.Config) (*Container, error) {
-	dbPool, err := db.New(cfg.GetDSN())
+	dbPool, err := db.New(cfg.DSN())
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect database: %w", err)
 	}
