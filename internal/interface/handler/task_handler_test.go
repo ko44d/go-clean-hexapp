@@ -15,8 +15,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/ko44d/go-clean-hexapp/internal/interface/handler"
+	"github.com/ko44d/go-clean-hexapp/internal/interface/handler/mocks"
 	"github.com/ko44d/go-clean-hexapp/internal/usecase/task"
-	"github.com/ko44d/go-clean-hexapp/internal/usecase/task/mocks"
 )
 
 func TestTaskHandler(t *testing.T) {
@@ -26,18 +26,18 @@ func TestTaskHandler(t *testing.T) {
 
 var _ = Describe("Task Handler", func() {
 	var (
-		ctrl           *gomock.Controller
-		mockInteractor *mocks.MockInteractor
-		taskHandler    *handler.TaskHandler
-		router         *gin.Engine
-		recorder       *httptest.ResponseRecorder
+		ctrl        *gomock.Controller
+		mockUsecase *mocks.MockTaskUsecase
+		taskHandler *handler.TaskHandler
+		router      *gin.Engine
+		recorder    *httptest.ResponseRecorder
 	)
 
 	BeforeEach(func() {
 		gin.SetMode(gin.TestMode)
 		ctrl = gomock.NewController(GinkgoT())
-		mockInteractor = mocks.NewMockInteractor(ctrl)
-		taskHandler = handler.New(mockInteractor)
+		mockUsecase = mocks.NewMockTaskUsecase(ctrl)
+		taskHandler = handler.New(mockUsecase)
 		router = gin.New()
 		recorder = httptest.NewRecorder()
 	})
@@ -66,7 +66,7 @@ var _ = Describe("Task Handler", func() {
 					},
 				}
 
-				mockInteractor.EXPECT().GetTasks(gomock.Any()).Return(expectedTasks, nil)
+				mockUsecase.EXPECT().GetTasks(gomock.Any()).Return(expectedTasks, nil)
 
 				router.GET("/tasks", taskHandler.GetTasks)
 				req, _ := http.NewRequest("GET", "/tasks", nil)
@@ -89,7 +89,7 @@ var _ = Describe("Task Handler", func() {
 
 		Context("when usecase returns an error", func() {
 			It("should return 500 with error message", func() {
-				mockInteractor.EXPECT().GetTasks(gomock.Any()).Return(nil, errors.New("database error"))
+				mockUsecase.EXPECT().GetTasks(gomock.Any()).Return(nil, errors.New("database error"))
 
 				router.GET("/tasks", taskHandler.GetTasks)
 				req, _ := http.NewRequest("GET", "/tasks", nil)
@@ -106,7 +106,7 @@ var _ = Describe("Task Handler", func() {
 
 		Context("when there are no tasks", func() {
 			It("should return 200 with empty list", func() {
-				mockInteractor.EXPECT().GetTasks(gomock.Any()).Return([]task.TaskOutput{}, nil)
+				mockUsecase.EXPECT().GetTasks(gomock.Any()).Return([]task.TaskOutput{}, nil)
 
 				router.GET("/tasks", taskHandler.GetTasks)
 				req, _ := http.NewRequest("GET", "/tasks", nil)
@@ -128,7 +128,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "New Task"}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "New Task").Return(nil)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "New Task").Return(nil)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -160,7 +160,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": ""}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "").Return(task.ErrInvalidTitle)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "").Return(task.ErrInvalidTitle)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -181,7 +181,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "   "}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "   ").Return(task.ErrTitleBlank)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "   ").Return(task.ErrTitleBlank)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -202,7 +202,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "Test Task"}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrInvalidTitle)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrInvalidTitle)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -223,7 +223,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "Test Task"}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrTitleBlank)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrTitleBlank)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -244,7 +244,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "Test Task"}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrTitleTooLong)
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "Test Task").Return(task.ErrTitleTooLong)
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -265,7 +265,7 @@ var _ = Describe("Task Handler", func() {
 				requestBody := map[string]string{"title": "Test Task"}
 				jsonBody, _ := json.Marshal(requestBody)
 
-				mockInteractor.EXPECT().AddTask(gomock.Any(), "Test Task").Return(errors.New("database error"))
+				mockUsecase.EXPECT().AddTask(gomock.Any(), "Test Task").Return(errors.New("database error"))
 
 				router.POST("/tasks", taskHandler.AddTask)
 				req, _ := http.NewRequest("POST", "/tasks", bytes.NewBuffer(jsonBody))
@@ -287,7 +287,7 @@ var _ = Describe("Task Handler", func() {
 			It("should return 200", func() {
 				taskID := "550e8400-e29b-41d4-a716-446655440000"
 
-				mockInteractor.EXPECT().CompleteTask(gomock.Any(), taskID).Return(nil)
+				mockUsecase.EXPECT().CompleteTask(gomock.Any(), taskID).Return(nil)
 
 				router.POST("/tasks/complete", taskHandler.CompleteTask)
 				req, _ := http.NewRequest("POST", "/tasks/complete?id="+taskID, nil)
@@ -331,7 +331,7 @@ var _ = Describe("Task Handler", func() {
 			It("should return 404 with error message", func() {
 				taskID := "550e8400-e29b-41d4-a716-446655440001"
 
-				mockInteractor.EXPECT().CompleteTask(gomock.Any(), taskID).Return(task.ErrTaskNotFound)
+				mockUsecase.EXPECT().CompleteTask(gomock.Any(), taskID).Return(task.ErrTaskNotFound)
 
 				router.POST("/tasks/complete", taskHandler.CompleteTask)
 				req, _ := http.NewRequest("POST", "/tasks/complete?id="+taskID, nil)
@@ -350,7 +350,7 @@ var _ = Describe("Task Handler", func() {
 			It("should return 500 with error message", func() {
 				taskID := "550e8400-e29b-41d4-a716-446655440002"
 
-				mockInteractor.EXPECT().CompleteTask(gomock.Any(), taskID).Return(errors.New("database error"))
+				mockUsecase.EXPECT().CompleteTask(gomock.Any(), taskID).Return(errors.New("database error"))
 
 				router.POST("/tasks/complete", taskHandler.CompleteTask)
 				req, _ := http.NewRequest("POST", "/tasks/complete?id="+taskID, nil)

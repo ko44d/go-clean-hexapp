@@ -25,7 +25,7 @@ var _ = Describe("Task Interactor", func() {
 	var (
 		ctrl       *gomock.Controller
 		mockRepo   *mocks.MockRepository
-		interactor task.Interactor
+		interactor *task.Interactor
 		ctx        context.Context
 	)
 

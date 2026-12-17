@@ -1,5 +1,3 @@
-//go:generate go tool mockgen -source=interactor.go -destination=mocks/mock_interactor.go -package=mocks
-
 package task
 
 import (
@@ -11,21 +9,15 @@ import (
 	domain "github.com/ko44d/go-clean-hexapp/internal/domain/task"
 )
 
-type Interactor interface {
-	GetTasks(ctx context.Context) ([]TaskOutput, error)
-	AddTask(ctx context.Context, title string) error
-	CompleteTask(ctx context.Context, id string) error
-}
-
-type interactor struct {
+type Interactor struct {
 	repo domain.Repository
 }
 
-func New(repo domain.Repository) Interactor {
-	return &interactor{repo: repo}
+func New(repo domain.Repository) *Interactor {
+	return &Interactor{repo: repo}
 }
 
-func (i *interactor) GetTasks(ctx context.Context) ([]TaskOutput, error) {
+func (i *Interactor) GetTasks(ctx context.Context) ([]TaskOutput, error) {
 	tasks, err := i.repo.FindAll(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("GetTasks: %w", err)
@@ -33,7 +25,7 @@ func (i *interactor) GetTasks(ctx context.Context) ([]TaskOutput, error) {
 	return toTaskOutputs(tasks), nil
 }
 
-func (i *interactor) AddTask(ctx context.Context, title string) error {
+func (i *Interactor) AddTask(ctx context.Context, title string) error {
 	now := time.Now()
 	task, err := domain.New(uuid.New().String(), title, now, now)
 	if err != nil {
@@ -45,7 +37,7 @@ func (i *interactor) AddTask(ctx context.Context, title string) error {
 	return nil
 }
 
-func (i *interactor) CompleteTask(ctx context.Context, id string) error {
+func (i *Interactor) CompleteTask(ctx context.Context, id string) error {
 	task, err := i.repo.FindByID(ctx, id)
 	if err != nil {
 		return fmt.Errorf("CompleteTask: %w", err)

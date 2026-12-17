@@ -1,6 +1,9 @@
+//go:generate go tool mockgen -source=task_handler.go -destination=mocks/mock_task_usecase.go -package=mocks -mock_names=taskUsecase=MockTaskUsecase
+
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -18,11 +21,19 @@ type TaskResponse struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type TaskHandler struct {
-	usecase task.Interactor
+// taskUsecase is the input port the handler needs from the usecase layer.
+// It is defined here, in the consuming package, following Go convention.
+type taskUsecase interface {
+	GetTasks(ctx context.Context) ([]task.TaskOutput, error)
+	AddTask(ctx context.Context, title string) error
+	CompleteTask(ctx context.Context, id string) error
 }
 
-func New(usecase task.Interactor) *TaskHandler {
+type TaskHandler struct {
+	usecase taskUsecase
+}
+
+func New(usecase taskUsecase) *TaskHandler {
 	return &TaskHandler{usecase: usecase}
 }
 
