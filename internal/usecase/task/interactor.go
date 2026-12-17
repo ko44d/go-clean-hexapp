@@ -1,4 +1,4 @@
-//go:generate mockgen -source=interactor.go -destination=mocks/mock_interactor.go -package=mocks
+//go:generate go tool mockgen -source=interactor.go -destination=mocks/mock_interactor.go -package=mocks
 
 package task
 

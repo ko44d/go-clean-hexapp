@@ -1,4 +1,4 @@
-//go:generate mockgen -source=repository.go -destination=mocks/mock_repository.go -package=mocks
+//go:generate go tool mockgen -source=repository.go -destination=mocks/mock_repository.go -package=mocks
 
 package task
 
