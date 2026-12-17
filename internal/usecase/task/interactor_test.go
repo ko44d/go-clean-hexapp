@@ -3,6 +3,7 @@ package task_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,7 +25,7 @@ var _ = Describe("Task Interactor", func() {
 	var (
 		ctrl       *gomock.Controller
 		mockRepo   *mocks.MockRepository
-		interactor task.Interactor
+		interactor *task.Interactor
 		ctx        context.Context
 	)
 
@@ -121,7 +122,7 @@ var _ = Describe("Task Interactor", func() {
 			It("should return validation error", func() {
 				err := interactor.AddTask(ctx, "")
 
-				Expect(err).To(Equal(domain.ErrInvalidTitle))
+				Expect(err).To(MatchError(domain.ErrInvalidTitle))
 			})
 		})
 
@@ -129,7 +130,15 @@ var _ = Describe("Task Interactor", func() {
 			It("should return blank title error", func() {
 				err := interactor.AddTask(ctx, "   ")
 
-				Expect(err).To(Equal(domain.ErrTitleBlank))
+				Expect(err).To(MatchError(domain.ErrTitleBlank))
+			})
+		})
+
+		Context("when title exceeds 200 characters", func() {
+			It("should return title too long error", func() {
+				err := interactor.AddTask(ctx, strings.Repeat("a", 201))
+
+				Expect(err).To(MatchError(domain.ErrTitleTooLong))
 			})
 		})
 
@@ -180,7 +189,7 @@ var _ = Describe("Task Interactor", func() {
 
 				err := interactor.CompleteTask(ctx, taskID)
 
-				Expect(err).To(Equal(domain.ErrTaskNotFound))
+				Expect(err).To(MatchError(domain.ErrTaskNotFound))
 			})
 		})
 

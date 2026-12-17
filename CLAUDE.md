@@ -9,9 +9,7 @@ Go template repository implementing Hexagonal Architecture. Before adding or mod
 go test ./...
 
 # Run tests for a specific package
-go test ./internal/domain/task/...
-go test ./internal/usecase/task/...
-go test ./internal/interface/handler/...
+go test ./internal/<layer>/<package>/...
 
 # Regenerate all mocks (after changing interfaces)
 go generate ./...
@@ -34,8 +32,8 @@ Before marking any work complete:
 
 Dependency direction: `handler → usecase → domain ← repository`
 
-- Domain layer owns the `Repository` interface — not the infrastructure layer
-- Handler depends on `Interactor` interface — never on the concrete usecase struct
+- Domain layer owns repository interfaces — not the infrastructure layer
+- Handlers depend on interfaces they define themselves — never on concrete usecase structs
 - No ORM. Raw SQL via `pgx` only.
 
 For full architecture diagram, layer responsibilities, and API spec → `docs/DESIGN.md`
@@ -46,15 +44,15 @@ Follow [Effective Go](https://go.dev/doc/effective_go). Key rules enforced in th
 
 - Constructors are named `New()`, not `NewFoo()` — the package name provides the context
 - Receiver names are abbreviated from the type (`t` for `*Task`); never `this` or `self`
-- Errors are sentinel values (`var ErrFoo = errors.New("...")`); never compare error strings
+- Errors are sentinel values (`var ErrFoo = errors.New("...")`); compare them with `errors.Is`, never with `==` or by error string
 - Wrap errors with `fmt.Errorf("context: %w", err)` so the failure site is always traceable
-- Interfaces belong in the consuming package, not the implementing package
-- Package names are singular and lowercase (`task`, not `tasks`)
+- Interfaces belong in the consuming package, not the implementing package. Exception: repository interfaces are owned by the domain (see `docs/DESIGN.md`)
+- Package names are singular and lowercase (`task`, not `tasks`). Exception: generated mock packages are named `mocks` (mockgen convention)
 
 ## Testing Pattern
 
-Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.org/mock/mockgen`.
+Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go tool mockgen` (pinned in `go.mod`; no separate install needed).
 
 - Run `go generate ./...` whenever an interface changes
-- Mock locations: `internal/domain/task/mocks/` and `internal/usecase/task/mocks/`
+- Mocks live in a `mocks/` subpackage next to the interface they mock (current locations: `docs/DESIGN.md`)
 - Unit tests use mocks; no integration tests against a real database

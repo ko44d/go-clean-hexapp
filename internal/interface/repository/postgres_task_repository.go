@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -25,8 +26,8 @@ func (r *postgresTaskRepository) FindByID(ctx context.Context, id string) (*doma
 
 	var task domain.Task
 	err := row.Scan(&task.ID, &task.Title, &task.Status, &task.CreatedAt, &task.UpdatedAt)
-	if err == pgx.ErrNoRows {
-		return nil, domain.ErrTaskNotFound
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("find task by id %q: %w", id, domain.ErrTaskNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find task by id %q: %w", id, err)
@@ -42,7 +43,7 @@ func (r *postgresTaskRepository) Update(ctx context.Context, task *domain.Task) 
 	}
 
 	if result.RowsAffected() == 0 {
-		return domain.ErrTaskNotFound
+		return fmt.Errorf("save task %q: %w", task.ID, domain.ErrTaskNotFound)
 	}
 
 	return nil
