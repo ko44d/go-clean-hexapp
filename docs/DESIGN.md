@@ -27,16 +27,18 @@ internal/infrastructure/db/     ← pgx connection pool
 | Layer | Package | Responsibility |
 |---|---|---|
 | Domain | `internal/domain/task/` | Task entity, validation, domain errors, Repository **interface** |
-| Usecase | `internal/usecase/task/` | Orchestrates domain + repository; exposes the concrete `Interactor` struct |
+| Usecase | `internal/usecase/task/` | Orchestrates domain + repository; exposes the concrete `Interactor` struct; defines the `Clock` and `IDGenerator` **interfaces** it consumes |
 | Interface | `internal/interface/handler/` | HTTP request/response handling, JSON mapping; defines the `taskUsecase` **interface** it consumes |
 | Interface | `internal/interface/repository/` | PostgreSQL implementation of domain.Repository |
 | Infrastructure | `internal/infrastructure/db/` | pgx connection pool |
+| Infrastructure | `internal/infrastructure/clock/`, `internal/infrastructure/idgen/` | Real implementations of the usecase's `Clock` (system time) and `IDGenerator` (UUID v4) |
 | Container | `internal/container/` | Manual dependency injection — wires everything together |
 
 ### Key Architectural Decisions
 
 - The `Repository` interface is **defined in the domain layer** (`internal/domain/task/repository.go`), not in the infrastructure layer. This is the core of hexagonal architecture — the domain owns the port.
 - The input port is defined by its consumer, following Go convention: the handler declares the unexported `taskUsecase` interface (`internal/interface/handler/task_handler.go`), and the usecase's `New()` returns the concrete `*Interactor`. This allows handler tests to use a mock usecase.
+- Non-deterministic sources are injected, never called directly in domain or usecase code. The usecase defines the `Clock` and `IDGenerator` interfaces it consumes (`internal/usecase/task/dependency.go`). The real implementations live in `internal/infrastructure/clock/` (`time.Now()`) and `internal/infrastructure/idgen/` (UUID v4), and `internal/container/` injects them into `usecase.New()`. Usecase tests fix the time and ID with mocks and assert `ID`, `CreatedAt` and `UpdatedAt` exactly. Domain functions take the time as an argument (e.g. `New(..., createdAt, updatedAt)`, `Complete(now)`), so the domain needs no interface.
 - No ORM — raw SQL via `pgx`.
 - No Makefile — use `go` commands directly.
 
@@ -46,8 +48,9 @@ Tests use **Ginkgo v2 + Gomega** (BDD style). Mocks are generated with `go.uber.
 
 Use `go generate ./...` to regenerate all mocks at once after interface changes.
 
-- `go:generate` directives are defined on the interface source files: `internal/domain/task/repository.go` and `internal/interface/handler/task_handler.go`
+- `go:generate` directives are defined on the interface source files: `internal/domain/task/repository.go`, `internal/usecase/task/dependency.go` and `internal/interface/handler/task_handler.go`
 - `internal/domain/task/mocks/` — generated mocks for the domain-layer `Repository` interface (used in usecase tests)
+- `internal/usecase/task/mocks/` — generated mocks for the usecase-defined `Clock` and `IDGenerator` interfaces (used in usecase tests)
 - `internal/interface/handler/mocks/` — generated mocks for the handler-defined `taskUsecase` interface (used in handler tests)
 
 ## API Endpoints
