@@ -7,7 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ko44d/go-clean-hexapp/internal/domain/task/mocks"
+	domainmocks "github.com/ko44d/go-clean-hexapp/internal/domain/task/mocks"
+	"github.com/ko44d/go-clean-hexapp/internal/usecase/task/mocks"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"go.uber.org/mock/gomock"
@@ -24,15 +25,23 @@ func TestTaskInteractor(t *testing.T) {
 var _ = Describe("Task Interactor", func() {
 	var (
 		ctrl       *gomock.Controller
-		mockRepo   *mocks.MockRepository
+		mockRepo   *domainmocks.MockRepository
+		mockClock  *mocks.MockClock
+		mockIDGen  *mocks.MockIDGenerator
 		interactor *task.Interactor
 		ctx        context.Context
+
+		createdAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+		fixedNow  = time.Date(2026, 1, 3, 4, 5, 6, 0, time.UTC)
+		fixedID   = "00000000-0000-4000-8000-000000000001"
 	)
 
 	BeforeEach(func() {
 		ctrl = gomock.NewController(GinkgoT())
-		mockRepo = mocks.NewMockRepository(ctrl)
-		interactor = task.New(mockRepo)
+		mockRepo = domainmocks.NewMockRepository(ctrl)
+		mockClock = mocks.NewMockClock(ctrl)
+		mockIDGen = mocks.NewMockIDGenerator(ctrl)
+		interactor = task.New(mockRepo, mockClock, mockIDGen)
 		ctx = context.Background()
 	})
 
@@ -48,15 +57,15 @@ var _ = Describe("Task Interactor", func() {
 						ID:        "task-1",
 						Title:     "Test Task 1",
 						Status:    domain.StatusTodo,
-						CreatedAt: time.Now(),
-						UpdatedAt: time.Now(),
+						CreatedAt: createdAt,
+						UpdatedAt: createdAt,
 					},
 					{
 						ID:        "task-2",
 						Title:     "Test Task 2",
 						Status:    domain.StatusComplete,
-						CreatedAt: time.Now(),
-						UpdatedAt: time.Now(),
+						CreatedAt: createdAt,
+						UpdatedAt: createdAt,
 					},
 				}
 
@@ -69,6 +78,8 @@ var _ = Describe("Task Interactor", func() {
 				Expect(tasks[0].ID).To(Equal("task-1"))
 				Expect(tasks[0].Title).To(Equal("Test Task 1"))
 				Expect(tasks[0].Status).To(Equal("todo"))
+				Expect(tasks[0].CreatedAt).To(Equal(createdAt))
+				Expect(tasks[0].UpdatedAt).To(Equal(createdAt))
 				Expect(tasks[1].ID).To(Equal("task-2"))
 				Expect(tasks[1].Title).To(Equal("Test Task 2"))
 				Expect(tasks[1].Status).To(Equal("complete"))
@@ -103,14 +114,15 @@ var _ = Describe("Task Interactor", func() {
 		Context("when title is valid", func() {
 			It("should create a new task successfully", func() {
 				title := "New Task"
-				mockRepo.EXPECT().Create(ctx, gomock.Any()).DoAndReturn(
-					func(ctx context.Context, task *domain.Task) error {
-						Expect(task.Title).To(Equal(title))
-						Expect(task.Status).To(Equal(domain.StatusTodo))
-						Expect(task.ID).NotTo(BeEmpty())
-						return nil
-					},
-				)
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockIDGen.EXPECT().NewID().Return(fixedID)
+				mockRepo.EXPECT().Create(ctx, &domain.Task{
+					ID:        fixedID,
+					Title:     title,
+					Status:    domain.StatusTodo,
+					CreatedAt: fixedNow,
+					UpdatedAt: fixedNow,
+				}).Return(nil)
 
 				err := interactor.AddTask(ctx, title)
 
@@ -120,6 +132,9 @@ var _ = Describe("Task Interactor", func() {
 
 		Context("when title is empty", func() {
 			It("should return validation error", func() {
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockIDGen.EXPECT().NewID().Return(fixedID)
+
 				err := interactor.AddTask(ctx, "")
 
 				Expect(err).To(MatchError(domain.ErrInvalidTitle))
@@ -128,6 +143,9 @@ var _ = Describe("Task Interactor", func() {
 
 		Context("when title contains only whitespace", func() {
 			It("should return blank title error", func() {
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockIDGen.EXPECT().NewID().Return(fixedID)
+
 				err := interactor.AddTask(ctx, "   ")
 
 				Expect(err).To(MatchError(domain.ErrTitleBlank))
@@ -136,6 +154,9 @@ var _ = Describe("Task Interactor", func() {
 
 		Context("when title exceeds 200 characters", func() {
 			It("should return title too long error", func() {
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockIDGen.EXPECT().NewID().Return(fixedID)
+
 				err := interactor.AddTask(ctx, strings.Repeat("a", 201))
 
 				Expect(err).To(MatchError(domain.ErrTitleTooLong))
@@ -146,6 +167,8 @@ var _ = Describe("Task Interactor", func() {
 			It("should return the error", func() {
 				title := "New Task"
 				expectedError := errors.New("database error")
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockIDGen.EXPECT().NewID().Return(fixedID)
 				mockRepo.EXPECT().Create(ctx, gomock.Any()).Return(expectedError)
 
 				err := interactor.AddTask(ctx, title)
@@ -163,18 +186,19 @@ var _ = Describe("Task Interactor", func() {
 					ID:        taskID,
 					Title:     "Test Task",
 					Status:    domain.StatusTodo,
-					CreatedAt: time.Now(),
-					UpdatedAt: time.Now(),
+					CreatedAt: createdAt,
+					UpdatedAt: createdAt,
 				}
 
 				mockRepo.EXPECT().FindByID(ctx, taskID).Return(existingTask, nil)
-				mockRepo.EXPECT().Update(ctx, gomock.Any()).DoAndReturn(
-					func(ctx context.Context, task *domain.Task) error {
-						Expect(task.ID).To(Equal(taskID))
-						Expect(task.Status).To(Equal(domain.StatusComplete))
-						return nil
-					},
-				)
+				mockClock.EXPECT().Now().Return(fixedNow)
+				mockRepo.EXPECT().Update(ctx, &domain.Task{
+					ID:        taskID,
+					Title:     "Test Task",
+					Status:    domain.StatusComplete,
+					CreatedAt: createdAt,
+					UpdatedAt: fixedNow,
+				}).Return(nil)
 
 				err := interactor.CompleteTask(ctx, taskID)
 
@@ -212,12 +236,13 @@ var _ = Describe("Task Interactor", func() {
 					ID:        taskID,
 					Title:     "Test Task",
 					Status:    domain.StatusTodo,
-					CreatedAt: time.Now(),
-					UpdatedAt: time.Now(),
+					CreatedAt: createdAt,
+					UpdatedAt: createdAt,
 				}
 				expectedError := errors.New("update failed")
 
 				mockRepo.EXPECT().FindByID(ctx, taskID).Return(existingTask, nil)
+				mockClock.EXPECT().Now().Return(fixedNow)
 				mockRepo.EXPECT().Update(ctx, gomock.Any()).Return(expectedError)
 
 				err := interactor.CompleteTask(ctx, taskID)

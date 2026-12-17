@@ -3,18 +3,18 @@ package task
 import (
 	"context"
 	"fmt"
-	"time"
 
-	"github.com/google/uuid"
 	domain "github.com/ko44d/go-clean-hexapp/internal/domain/task"
 )
 
 type Interactor struct {
-	repo domain.Repository
+	repo  domain.Repository
+	clock Clock
+	idGen IDGenerator
 }
 
-func New(repo domain.Repository) *Interactor {
-	return &Interactor{repo: repo}
+func New(repo domain.Repository, clock Clock, idGen IDGenerator) *Interactor {
+	return &Interactor{repo: repo, clock: clock, idGen: idGen}
 }
 
 func (i *Interactor) GetTasks(ctx context.Context) ([]TaskOutput, error) {
@@ -26,8 +26,8 @@ func (i *Interactor) GetTasks(ctx context.Context) ([]TaskOutput, error) {
 }
 
 func (i *Interactor) AddTask(ctx context.Context, title string) error {
-	now := time.Now()
-	task, err := domain.New(uuid.New().String(), title, now, now)
+	now := i.clock.Now()
+	task, err := domain.New(i.idGen.NewID(), title, now, now)
 	if err != nil {
 		return fmt.Errorf("AddTask: %w", err)
 	}
@@ -42,7 +42,7 @@ func (i *Interactor) CompleteTask(ctx context.Context, id string) error {
 	if err != nil {
 		return fmt.Errorf("CompleteTask: %w", err)
 	}
-	task.Complete(time.Now())
+	task.Complete(i.clock.Now())
 	if err := i.repo.Update(ctx, task); err != nil {
 		return fmt.Errorf("CompleteTask: %w", err)
 	}
