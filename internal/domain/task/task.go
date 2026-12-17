@@ -3,7 +3,10 @@ package task
 import (
 	"strings"
 	"time"
+	"unicode/utf8"
 )
+
+const maxTitleLength = 200
 
 type Status string
 
@@ -27,7 +30,7 @@ func New(id string, title string, createdAt time.Time, updatedAt time.Time) (*Ta
 	if strings.TrimSpace(title) == "" {
 		return nil, ErrTitleBlank
 	}
-	if len(title) > 200 {
+	if utf8.RuneCountInString(title) > maxTitleLength {
 		return nil, ErrTitleTooLong
 	}
 

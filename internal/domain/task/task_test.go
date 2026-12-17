@@ -82,6 +82,25 @@ var _ = Describe("Task Domain", func() {
 				Expect(newTask.Title).To(Equal(title))
 			})
 
+			It("should count multibyte characters, not bytes", func() {
+				createdAt := time.Date(2025, 9, 30, 12, 0, 0, 0, time.UTC)
+				title := strings.Repeat("あ", 200)
+
+				newTask, err := task.New("task-1", title, createdAt, createdAt)
+
+				Expect(err).To(BeNil())
+				Expect(newTask.Title).To(Equal(title))
+			})
+
+			It("should return ErrTitleTooLong for a 201 multibyte character title", func() {
+				createdAt := time.Date(2025, 9, 30, 12, 0, 0, 0, time.UTC)
+
+				newTask, err := task.New("task-1", strings.Repeat("あ", 201), createdAt, createdAt)
+
+				Expect(err).To(MatchError(task.ErrTitleTooLong))
+				Expect(newTask).To(BeNil())
+			})
+
 			It("should return ErrTitleTooLong for a 201 character title", func() {
 				createdAt := time.Date(2025, 9, 30, 12, 0, 0, 0, time.UTC)
 				updatedAt := createdAt
